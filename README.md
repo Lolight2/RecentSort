@@ -1,0 +1,71 @@
+<p align="center"><img src="assets/title.png" width="800" alt="RecentSort"></p>
+
+<p align="center"><img src="assets/ai-disclosure.png" width="800" alt="AI Disclosure"></p>
+
+I used Codex, Claude and Mistral to help develop and document this plugin.
+
+<p align="center"><img src="assets/summary.png" width="800" alt="Summary"></p>
+
+Keep your most recently played games at the top of each Game Categories folder. Choose how many to show, from 0 to 10. RecentSort sorts the rest alphabetically by ISO filename or EBOOT folder name.
+
+<p align="center"><a name="instructions"></a><img src="assets/instructions.png" width="800" alt="Instructions"></p>
+
+[Download RecentSort 0.4.0-rc4](https://github.com/Lolight2/RecentSort/releases/download/v0.4.0-rc4/RecentSort-0.4.0-rc4.zip)
+
+**Back up your games and plugin lists first.** RecentSort changes timestamps to control the XMB order. It leaves the files in place. [Restore the original dates](GUIDE.md) before moving games or removing the plugin.
+
+1. Unzip the download. Copy the contents of `CARD` to the root of your Memory Stick. On PSP Go, copy the contents of `INTERNAL` to internal storage and use `CARD` too if you play from both drives.
+2. Follow the instructions for your custom firmware.
+
+   **PRO** - Add the matching line to `VSH.TXT`, `GAME.TXT` and `POPS.TXT` in `seplugins` on each drive.
+
+   Memory Stick or PSP Go card<br>
+   `ms0:/seplugins/RecentSort/RecentSortMS0.prx 1`
+
+   PSP Go internal storage<br>
+   `ef0:/seplugins/RecentSort/RecentSortEF0.prx 1`
+
+   **ARK** - Add the matching block to `SEPLUGINS/PLUGINS.TXT` on each drive.
+
+   Memory Stick or PSP Go card
+
+   ```text
+   vsh, ms0:/seplugins/RecentSort/RecentSortMS0.prx, on
+   game, ms0:/seplugins/RecentSort/RecentSortMS0.prx, on
+   pops, ms0:/seplugins/RecentSort/RecentSortMS0.prx, on
+   ```
+
+   PSP Go internal storage
+
+   ```text
+   vsh, ef0:/seplugins/RecentSort/RecentSortEF0.prx, on
+   game, ef0:/seplugins/RecentSort/RecentSortEF0.prx, on
+   pops, ef0:/seplugins/RecentSort/RecentSortEF0.prx, on
+   ```
+
+3. Disconnect USB and restart the PSP. Let the XMB finish scanning, then play a game and return to see it move up. If the order has not changed, restart the XMB once.
+
+**Startup may take longer** the first time you install RecentSort or after you add a large batch of games. Let the PSP finish building its game inventory. Subsequent startups should be faster.
+
+See the [user guide](GUIDE.md) to change how many games appear first, sort category folders or restore timestamps.
+
+<p align="center"><img src="assets/compatibility.png" width="800" alt="Compatibility"></p>
+
+- Compatible with [Game Categories Lite](https://github.com/codestation/gclite) (`category_lite.prx`, module version 1.5).
+- RC4 was tested on a PSP Go with internal storage and a memory card. Earlier versions worked on PSP-1000, PSP-2000, PSP-3000 and PSP-E1000.
+- ARK on PSP Go and PS Vita remain untested.
+
+Each drive supports up to 512 titles and 64 groups. Custom launchers may display a different order.
+
+<p align="center"><img src="assets/license.png" width="800" alt="License"></p>
+
+Released under the [MIT License](LICENSE).
+
+<details>
+<summary align="center"><img src="assets/technical-details.png" width="800" alt="Technical Details"></summary>
+
+Hold **R** during startup to skip sorting for one boot. The [guide](GUIDE.md) explains how to restore timestamps and check the log before removing the plugin.
+
+[Build and test from source](BUILD.md)
+
+</details>

@@ -1,0 +1,42 @@
+CC ?= cc
+CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Werror
+
+.PHONY: test clean
+
+test: tests/test_core tests/test_state tests/test_inventory tests/test_worker tests/test_go
+	./tests/test_core
+	./tests/test_state
+	./tests/test_inventory
+	./tests/test_worker
+	./tests/test_go
+
+tests/test_core: src/recent_sort_core.c tests/test_core.c include/recent_sort_core.h
+	$(CC) $(CFLAGS) -Iinclude src/recent_sort_core.c tests/test_core.c -o $@
+
+tests/test_state: src/recent_sort_core.c src/recent_sort_state.c \
+		tests/test_state.c tests/host_psp/mock_psp.c \
+		tests/host_psp/pspiofilemgr.h tests/host_psp/psprtc.h \
+		include/recent_sort_core.h include/recent_sort_state.h
+	$(CC) $(CFLAGS) -Itests/host_psp -Iinclude \
+		src/recent_sort_core.c src/recent_sort_state.c \
+		tests/host_psp/mock_psp.c tests/test_state.c -o $@
+
+tests/test_inventory: src/recent_sort_core.c src/recent_sort_state.c \
+		src/recent_sort_inventory.c tests/test_inventory.c \
+		tests/host_psp/mock_psp.c tests/host_psp/pspiofilemgr.h \
+		tests/host_psp/psprtc.h include/recent_sort_core.h \
+		include/recent_sort_state.h include/recent_sort_inventory.h
+	$(CC) $(CFLAGS) -Itests/host_psp -Iinclude \
+		src/recent_sort_core.c src/recent_sort_state.c \
+		src/recent_sort_inventory.c tests/host_psp/mock_psp.c \
+		tests/test_inventory.c -o $@
+
+clean:
+	rm -f tests/test_core tests/test_state tests/test_inventory tests/test_worker tests/test_go
+
+tests/test_worker tests/test_go: tests/%: tests/%.c src/recent_sort_plugin.c src/recent_sort_inventory.c src/recent_sort_core.c \
+        src/recent_sort_state.c tests/host_psp/mock_psp.c \
+        $(wildcard tests/host_psp/*.h include/*.h)
+	$(CC) $(CFLAGS) -Itests/host_psp -Iinclude src/recent_sort_core.c \
+	    src/recent_sort_state.c src/recent_sort_inventory.c tests/host_psp/mock_psp.c \
+	    $< -o $@
