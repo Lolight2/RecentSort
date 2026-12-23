@@ -41,6 +41,7 @@ typedef struct MockMetadata {
 static MockHandle g_handles[MOCK_HANDLES];
 static MockMetadata g_metadata[MOCK_METADATA];
 static unsigned int g_chstat_count;
+static unsigned int g_dread_count;
 const char *mock_write_root;
 int mock_block_io;
 
@@ -168,6 +169,11 @@ void mock_psp_reset(void) {
     memset(g_handles, 0, sizeof(g_handles));
     memset(g_metadata, 0, sizeof(g_metadata));
     g_chstat_count = 0;
+    g_dread_count = 0;
+}
+
+unsigned int mock_psp_dread_count(void) {
+    return g_dread_count;
 }
 
 unsigned int mock_psp_chstat_count(void) {
@@ -273,6 +279,7 @@ SceUID sceIoDopen(const char *path) {
 }
 
 int sceIoDread(SceUID fd, SceIoDirent *entry) {
+    ++g_dread_count;
     MockHandle *handle = get_handle(fd);
     struct dirent *host_entry;
     char child[MOCK_PATH_MAX];

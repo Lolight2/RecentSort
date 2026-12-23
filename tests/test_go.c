@@ -121,9 +121,14 @@ static void selection(int ef, int ms, int card_first) {
     run(1, PSP_INIT_KEYCONFIG_GAME);
     run(0, PSP_INIT_KEYCONFIG_POPS);
     assert(pending(internal) && pending(card));
+    /* Neither Go volume should skip its full scan, even with the new default. */
+    unsigned int reads = mock_psp_dread_count();
     run(0, PSP_INIT_KEYCONFIG_VSH);
+    assert(mock_psp_dread_count() > reads);
     assert(!pending(card) && pending(internal));
+    reads = mock_psp_dread_count();
     run(1, PSP_INIT_KEYCONFIG_VSH);
+    assert(mock_psp_dread_count() > reads);
     assert(!pending(internal));
     assert(rs_path_status(internal, "RecentSort.log") == 1);
     assert(rs_path_status(card, "RecentSort.log") == 1);

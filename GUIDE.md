@@ -2,9 +2,11 @@
 
 RecentSort puts recently played titles first in each Game Categories folder and sorts the rest A-Z by filename. It works by changing timestamps only, so your games stay in place.
 
-## Download and install (0.4.0-rc4)
+## Download and install (0.4.0-rc6)
 
 Back up your games and plugin lists. Copy the contents of `CARD` to the root of your Memory Stick. On PSP Go, copy the contents of `INTERNAL` to internal storage and use `CARD` too if you play games from the card. The files are already named for each drive.
+
+If you're updating, replace only the plugin files shown below and restart your PSP. Keep your history, settings and existing plugin list entries.
 
 | Storage | File in `seplugins/RecentSort/` |
 |---|---|
@@ -55,7 +57,7 @@ Save the plugin lists, disconnect USB and restart the PSP.
 
 ## Settings
 
-To change the defaults, copy the supplied `RecentSort.ini` to `seplugins/RecentSort/` on one drive only. Prefer internal storage on a Go. Edit it as plain text and restart the XMB to apply it.
+To change the defaults, edit your existing `RecentSort.ini`. If you have none, copy the supplied file to `seplugins/RecentSort/` on one drive only. Prefer internal storage on a Go. Edit it as plain text and restart the XMB to apply it.
 
 On a PSP Go both copies look in `seplugins/RecentSort/`. If internal storage has an INI, that folder wins, even if the card also has one. If only the card has an INI, both use the card. With neither INI, the plugin uses the defaults below and prefers the existing internal folder. It never writes or merges INIs. On other systems the data stays in the existing local RecentSort folder.
 
@@ -64,8 +66,11 @@ The default settings are shown below.
 ```ini
 recent_count=3
 sort_folders=0
+fast_return=1
 ```
 
+- **fast_return** is on by default. When you quit a game RecentSort already knows in a category, it can move up as the XMB opens. This works even if folder sorting is off. Set `fast_return=0` to check the whole library every time you quit a game. If the line is missing, the default still applies.
+- The usual scan runs at startup, on PSP Go, in alphabetical-only mode and for games outside a category or new to RecentSort. Restart the XMB if other changes to your library haven't appeared yet.
 - **recent_count** accepts 0 through 10. Set 0 for A-Z only, 1 for the last title, or 5 for the last five. The same number applies in every category. Increasing the number fills additional positions as you play. The plugin retains at least the last three launches per category even in A-Z mode.
 - **sort_folders** accepts 0 or 1. Set 1 to also promote the actual `CAT_` folders when you play a game inside them. The same recent count applies to folders, with the remaining categories in A-Z order. Folder history starts when you enable the option. Folders with the same category name in `ISO` and `PSP/GAME` on one volume move together. Uncategorized titles have no parent category to promote. Folder sorting is experimental on hardware. Switching back to 0 restores the saved category folder times on the next successful XMB pass. Check the log before removing the plugin.
 - Use one entry per setting. Blank lines and comments starting with `#` or `;` are fine. Duplicate keys, unknown settings, invalid values or files over 512 bytes stop the sorting pass. Fix the file or remove it to return to defaults if no other INI is present.
@@ -84,7 +89,7 @@ Each volume keeps its own history, original dates, markers and log inside one fo
 ## Compatibility
 
 - Compatible with [Game Categories Lite](https://github.com/codestation/gclite) (`category_lite.prx`, module version 1.5).
-- RC4 was tested on a PSP Go with internal storage and a memory card. Earlier versions worked on PSP-1000, PSP-2000, PSP-3000 and PSP-E1000.
+- The faster return was tested on a PSP-2000 before it became the default in RC6. PSP Go keeps its usual behavior. Earlier versions worked on PSP-1000, PSP-3000 and PSP-E1000.
 - ARK on PSP Go and PS Vita remain untested.
 
 Each drive supports up to 512 titles and 64 groups. Custom launchers may display a different order.
@@ -111,3 +116,7 @@ Use these marker files in the data folder listed above.
 3. After successful restoration, remove only the RecentSort entries from the plugin lists and restart. Keep a backup of the data folders. Never transfer journals between drives.
 
 Restore original timestamps before moving or renaming games or categories. If sorting stops after moving the INI, return it to its original location. If both inventory slots are unreadable, use a matching backup.
+
+## License and source
+
+Copyright (c) 2026 RecentSort contributors. Distributed under the GNU GPL version 3 only. See `LICENSE` and the [matching source download](https://github.com/Lolight2/RecentSort/releases/download/v0.4.0-rc6/RecentSort-0.4.0-rc6-source.zip).

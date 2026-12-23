@@ -8,11 +8,15 @@ I used Codex, Claude and Mistral to help develop and document this plugin.
 
 Keep your most recently played games at the top of each Game Categories folder. Choose how many to show, from 0 to 10. RecentSort sorts the rest alphabetically by ISO filename or EBOOT folder name.
 
+**New in RC6** — Get back to the XMB faster after playing a game. Categories are also less likely to go missing when you return. PSP Go keeps its usual loading behavior.
+
 <p align="center"><a name="instructions"></a><img src="assets/instructions.png" width="800" alt="Instructions"></p>
 
-[Download RecentSort 0.4.0-rc4](https://github.com/Lolight2/RecentSort/releases/download/v0.4.0-rc4/RecentSort-0.4.0-rc4.zip)
+[Download RecentSort 0.4.0-rc6](https://github.com/Lolight2/RecentSort/releases/download/v0.4.0-rc6/RecentSort-0.4.0-rc6.zip)
 
 **Back up your games and plugin lists first.** RecentSort changes timestamps to control the XMB order. It leaves the files in place. [Restore the original dates](GUIDE.md) before moving games or removing the plugin.
+
+**Already using RecentSort?** Replace the plugin files on the drives you use and restart the PSP. Keep your settings and play history. Faster returns are on by default.
 
 1. Unzip the download. Copy the contents of `CARD` to the root of your Memory Stick. On PSP Go, copy the contents of `INTERNAL` to internal storage and use `CARD` too if you play from both drives.
 2. Follow the instructions for your custom firmware.
@@ -52,7 +56,7 @@ See the [user guide](GUIDE.md) to change how many games appear first, sort categ
 <p align="center"><img src="assets/compatibility.png" width="800" alt="Compatibility"></p>
 
 - Compatible with [Game Categories Lite](https://github.com/codestation/gclite) (`category_lite.prx`, module version 1.5).
-- RC4 was tested on a PSP Go with internal storage and a memory card. Earlier versions worked on PSP-1000, PSP-2000, PSP-3000 and PSP-E1000.
+- Faster returns are enabled on PSP-1000, PSP-2000, PSP-3000 and PSP-E1000 for games RecentSort already knows in a category. PSP Go still checks both drives as usual.
 - ARK on PSP Go and PS Vita remain untested.
 
 Each drive supports up to 512 titles and 64 groups. Custom launchers may display a different order.
@@ -67,6 +71,10 @@ Copyright (c) 2026 RecentSort contributors.
 
 <details>
 <summary align="center"><img src="assets/technical-details.png" width="800" alt="Technical Details"></summary>
+
+Set `fast_return=0` in `RecentSort.ini` to check the whole library every time you leave a game. With the default setting, restart the XMB to pick up other library changes. Folder sorting is optional.
+
+The faster return was tested on a PSP-2000 before it became the default in RC6. RC6 has passed software tests and still needs testing on the console.
 
 Hold **R** during startup to skip sorting for one boot. The [guide](GUIDE.md) explains how to restore timestamps and check the log before removing the plugin.
 

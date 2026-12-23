@@ -33,7 +33,7 @@ PSP_MODULE_INFO(RS_MODULE_NAME, 0x1000, 1, 0);
 #define RS_LAUNCH_RETRIES 20U
 #define RS_PSP_GO_MODEL 4
 #define RS_PLUGIN_DIR "/seplugins/RecentSort"
-#define RS_VERSION "0.4.0-rc4"
+#define RS_VERSION "0.4.0-rc6"
 #define RS_GO_GAME_SETTLE_US 2000000U
 #define RS_LOG_NAME "RecentSort.log"
 #define RS_LOG_LINE_MAX 384U
@@ -383,6 +383,74 @@ static void reconcile(const RsInventory *inventory, const RsOptions *options,
     log_event("Timestamp repair complete: result=%d", result);
 }
 
+/* Fast MS0 return. Use the already matched journal pair before the regular
+ * five-second wait. Never enumerate GAME or ISO on a successful return.
+ * A zero result selects the ordinary scan. After any commit attempt, stop
+ * this pass on error and leave the launch available for recovery. */
+static int early_return(const RsInventory *inventory, const RsOptions *options,
+                        uint64_t step, RsRecentState *next) {
+    RsLaunchRecord launch;
+    RsRecentCategory before;
+    unsigned int keep, category;
+    int item, changed, result;
+    SceUID block;
+    void *scratch;
+
+    if (g_psp_model == RS_PSP_GO_MODEL || strcmp(g_device, "ms0:") ||
+        !options->fast_return || !options->recent_count ||
+        rs_store_load_launch(g_state_root, &launch) != 0 || !launch.pending ||
+        strncmp(launch.path, g_device, 4)) return 0;
+    /* No alias resolution here. Unknown or renamed launches need a fresh scan. */
+    item = rs_find_inventory_item(inventory, launch.path, 0);
+    if (item < 0 || inventory->items[item].kind != launch.kind) return 0;
+    category = inventory->items[item].category_index;
+    if (category >= g_recent.category_count ||
+        strncmp(inventory->categories[category].name, "cat_", 4)) return 0;
+    keep = options->recent_count < RS_DEFAULT_COUNT ?
+        RS_DEFAULT_COUNT : options->recent_count;
+    before = g_recent.categories[category];
+    rs_restore_prior_queue(g_state_root, inventory, &g_recent, (uint16_t)item,
+                           keep, &before);
+    if (!rs_inventory_devices_available(inventory) ||
+        !rs_return_targets_present(inventory, &before, (uint16_t)item)) return 0;
+
+    *next = g_recent;
+    changed = rs_queue_launch(inventory, next, launch.path, launch.kind, keep);
+    if (changed < 0 || !rs_recent_matches(next, inventory)) return 0;
+
+    /* Reuse the normal second-block budget for folder journal scratch. */
+    block = sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,
+              "RecentSortReturn", PSP_SMEM_Low, sizeof(RsInventory), NULL);
+    if (block < 0) return 0;
+    scratch = sceKernelGetBlockHeadAddr(block);
+    if (!scratch || root_marker_exists("DISABLE.TXT") ||
+        root_marker_exists("RESTORE.TXT") || pause_writes_blocked()) {
+        sceKernelFreePartitionMemory(block);
+        return 0;
+    }
+
+    result = 0;
+    if (changed) {
+        ++next->generation;
+        result = rs_store_write_recent(g_state_root, next);
+    }
+    /* A null inventory restores any previous folder order when the user
+     * turns off folder sorting, just like a regular startup. */
+    if (!result)
+        result = rs_update_folders(g_state_root, g_device,
+            options->sort_folders ? inventory : NULL, (int)category,
+            step, options->recent_count, scratch);
+    if (!result)
+        result = rs_repair_return_timestamps(inventory, next, &before,
+                                              (uint16_t)item, step, options->recent_count);
+    if (!result)
+        result = rs_store_consume_launch(g_state_root, &launch);
+    sceKernelFreePartitionMemory(block);
+    log_event("Early return: result=%d category=%s changes=%d", result,
+              inventory->categories[category].name, changed);
+    return result ? -1 : 1;
+}
+
 static int vsh_worker(SceSize args, void *argp) {
     int have_inventory;
     int have_recent;
@@ -475,8 +543,13 @@ static int vsh_worker(SceSize args, void *argp) {
         sceKernelFreePartitionMemory(inventory_block);
         return 0;
     }
-    log_event("Options: recent_count=%u sort_folders=%d",
-              options.recent_count, options.sort_folders);
+    log_event("Options: recent_count=%u sort_folders=%d fast_return=%d",
+              options.recent_count, options.sort_folders, options.fast_return);
+
+    if (have_recent && early_return(inventory, &options, step_tick, &rebuilt_recent)) {
+        sceKernelFreePartitionMemory(inventory_block);
+        return 0;
+    }
 
     sceKernelDelayThread(RS_VSH_SCAN_DELAY_US);
     if (root_marker_exists("DISABLE.TXT")) {

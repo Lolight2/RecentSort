@@ -23,6 +23,12 @@ int rs_queue_launch(const RsInventory *inventory, RsRecentState *recent,
 int rs_repair_all_timestamps(const RsInventory *inventory,
                              const RsRecentState *recent,
                              uint64_t step_tick, unsigned int count);
+int rs_return_targets_present(const RsInventory *inventory,
+                              const RsRecentCategory *before, uint16_t launched);
+int rs_repair_return_timestamps(const RsInventory *inventory,
+                                const RsRecentState *recent,
+                                const RsRecentCategory *before, uint16_t launched,
+                                uint64_t step_tick, unsigned int count);
 int rs_update_folders(const char *root, const char *device,
                       const RsInventory *inventory, int promoted_category,
                       uint64_t step, unsigned int count, void *scratch);

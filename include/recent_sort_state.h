@@ -67,6 +67,7 @@ typedef struct RsLaunchRecord {
 typedef struct RsOptions {
     unsigned int recent_count;
     int sort_folders;
+    int fast_return;
 } RsOptions;
 
 int rs_path_status(const char *root, const char *name);
@@ -76,6 +77,9 @@ int rs_inventory_owned(const RsInventory *inventory, const char *device);
 int rs_recent_matches(const RsRecentState *recent, const RsInventory *inventory);
 int rs_store_load_matching(const char *root, const RsInventory *inventory,
                            RsRecentState *recent);
+void rs_restore_prior_queue(const char *root, const RsInventory *inventory,
+                            const RsRecentState *current, uint16_t launched,
+                            unsigned int keep, RsRecentCategory *before);
 void rs_inventory_clear(RsInventory *inventory);
 void rs_recent_clear(RsRecentState *recent, const RsInventory *inventory);
 int rs_store_ensure_directory(const char *state_root);

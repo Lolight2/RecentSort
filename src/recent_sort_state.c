@@ -582,6 +582,28 @@ int rs_store_load_recent(const char *root, RsRecentState *recent) {
     return rs_store_load_matching(root, NULL, recent);
 }
 
+/* If power was lost after committing the history but before demoting the
+ * last title, the pending launch now looks like a repeat. Only reuse the
+ * previous slot if replaying that launch produces the current queue. */
+void rs_restore_prior_queue(const char *root, const RsInventory *inventory,
+                            const RsRecentState *current, uint16_t launched,
+                            unsigned int keep, RsRecentCategory *before) {
+    RsRecentState previous;
+    RsRecentPlan plan;
+    unsigned int category;
+    uint32_t generation = current->generation - 1U;
+    if (!keep || keep > RS_RECENT_SLOTS || launched >= inventory->item_count ||
+        before->recent[0] != launched || before->recent[keep-1] == RS_NO_ITEM)
+        return;
+    category = inventory->items[launched].category_index;
+    if (load_recent_slot(root, generation & 1U, &previous) ||
+        previous.generation != generation || !rs_recent_matches(&previous, inventory) ||
+        category >= previous.category_count ||
+        rs_plan_recent_update(previous.categories[category].recent, launched, keep, &plan) ||
+        memcmp(plan.recent, before->recent, sizeof(plan.recent))) return;
+    *before = previous.categories[category];
+}
+
 int rs_store_write_recent(const char *state_root,
                           const RsRecentState *recent) {
     char path[RS_PATH_MAX];
@@ -759,7 +781,7 @@ int rs_read_options(const char *root, RsOptions *options) {
     char path[RS_PATH_MAX], buffer[514];
     char *line;
     unsigned int seen = 0;
-    RsOptions parsed = {RS_DEFAULT_COUNT, 0};
+    RsOptions parsed = {RS_DEFAULT_COUNT, 0, 1};
     SceIoStat st;
     SceUID fd;
     int status;
@@ -802,6 +824,9 @@ int rs_read_options(const char *root, RsOptions *options) {
         } else if (!rs_ascii_casecmp(key, "sort_folders") && n <= 1) {
             parsed.sort_folders = (int)n;
             bit = 2;
+        } else if (!rs_ascii_casecmp(key, "fast_return") && n <= 1) {
+            parsed.fast_return = (int)n;
+            bit = 4;
         } else return -1;
         if (seen & bit) return -1;
         seen |= bit;

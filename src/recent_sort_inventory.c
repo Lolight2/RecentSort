@@ -770,6 +770,56 @@ static uint64_t desired_tick(const RsInventory *inventory,
     return item->alpha_tick;
 }
 
+static int repair_item(const RsInventory *inventory, const RsRecentState *recent,
+                       uint16_t index, uint64_t step, unsigned int count) {
+    uint64_t current = 0;
+    uint64_t wanted = desired_tick(inventory, recent, index, step, count);
+    uint64_t delta;
+    if (get_item_tick(&inventory->items[index], &current) < 0) return -1;
+    /* FAT may round the legacy fractional anchors by up to two seconds.
+     * Ten-second ranks stay distinct within this margin. */
+    delta = current > wanted ? current - wanted : wanted - current;
+    if (delta && delta >= step / 5U)
+        return set_item_tick(&inventory->items[index], wanted);
+    return 0;
+}
+
+/* A promotion affects the launch and the former queue, including the
+ * displaced last slot. Check the actual paths before trusting the journal. */
+int rs_return_targets_present(const RsInventory *inventory,
+                              const RsRecentCategory *before, uint16_t launched) {
+    unsigned int slot;
+    if (launched >= inventory->item_count) return 0;
+    for (slot = 0; slot <= RS_RECENT_SLOTS; ++slot) {
+        uint16_t id = slot ? before->recent[slot - 1] : launched;
+        uint64_t tick = 0;
+        if (id == RS_NO_ITEM || (slot && id == launched)) continue;
+        if (id >= inventory->item_count ||
+            inventory->items[id].category_index != inventory->items[launched].category_index ||
+            get_item_tick(&inventory->items[id], &tick) < 0 || !tick ||
+            (inventory->items[id].kind == RS_ITEM_EBOOT_DIR &&
+             !eboot_directory(inventory->items[id].path))) return 0;
+    }
+    return 1;
+}
+
+int rs_repair_return_timestamps(const RsInventory *inventory,
+                                const RsRecentState *recent,
+                                const RsRecentCategory *before, uint16_t launched,
+                                uint64_t step_tick, unsigned int count) {
+    unsigned int slot;
+    if (!step_tick || count > RS_RECENT_SLOTS || launched >= inventory->item_count ||
+        !rs_recent_matches(recent, inventory)) return -1;
+    for (slot = 0; slot <= RS_RECENT_SLOTS; ++slot) {
+        uint16_t id = slot ? before->recent[slot - 1] : launched;
+        if (id == RS_NO_ITEM || (slot && id == launched)) continue;
+        if (id >= inventory->item_count ||
+            inventory->items[id].category_index != inventory->items[launched].category_index ||
+            repair_item(inventory, recent, id, step_tick, count) < 0) return -1;
+    }
+    return 0;
+}
+
 int rs_repair_all_timestamps(const RsInventory *inventory,
                              const RsRecentState *recent,
                              uint64_t step_tick, unsigned int count) {
@@ -778,20 +828,8 @@ int rs_repair_all_timestamps(const RsInventory *inventory,
     if (count > RS_RECENT_SLOTS || !step_tick ||
         !rs_recent_matches(recent, inventory)) return -1;
     for (item = 0; item < inventory->item_count; ++item) {
-        uint64_t current_tick = 0;
-        uint64_t wanted = desired_tick(inventory, recent, (uint16_t)item,
-                                       step_tick, count);
-        if (get_item_tick(&inventory->items[item], &current_tick) < 0) {
+        if (repair_item(inventory, recent, (uint16_t)item, step_tick, count) < 0)
             ++failures;
-        } else {
-            /* FAT may round the legacy fractional anchors by up to two
-             * seconds. Ten-second ranks stay distinct within this margin. */
-            uint64_t delta = current_tick > wanted ?
-                current_tick - wanted : wanted - current_tick;
-            if (delta && delta >= step_tick / 5U &&
-                set_item_tick(&inventory->items[item], wanted) < 0)
-                ++failures;
-        }
     }
     return failures == 0 ? 0 : -failures;
 }
